@@ -1,5 +1,4 @@
 #spring.application.name=product-service
-
 spring:
   application:
     name: product-service
@@ -8,11 +7,11 @@ spring:
     uri: mongodb://admin:password@localhost:27017/product-service?authSource=admin
 
 server:
-    port: 8080
+  port: 8080
 
-# Spring Actuator Endpoints Configuration (health, info, metrics, etc.)
+# Actuator configuration - exposes all management endpoints (health, info, metrics, etc.)
 management:
   endpoints:
     web:
-        exposure:
-            include: '*'   # Exposes all actuator endpoints via HTTP
+      exposure:
+        include: '*'   # Exposes all actuator endpoints via HTTP

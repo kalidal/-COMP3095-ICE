@@ -1,0 +1,17 @@
+# ============================================================================
+# Form microserservice-parent
+#
+#  Force all images to be rebuilt (after Dockerfile or source changes):
+#  docker compose -p comp3095-f2026 up -d --build
+#
+# Run then container, no rebuild (when --build isn't picking up changes):
+#  docker compose -p comp3095-f2026 up -d
+# ============================================================================
+name: microservices   # Sets project prefix (optional but recommended)
+
+# Include all microservices
+include:
+  - product-service/compose.yaml
+# Named volumes (e.g. mongodb_data) are declared in each included file and merged in here
+
+

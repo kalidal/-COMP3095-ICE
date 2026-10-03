@@ -1,9 +1,57 @@
 services:
+  product-service:
+    # Build from parent context (because it's a multi-module Gradle project)
+    build:
+      context: ..                    # Go up to microservices-parent folder
+      dockerfile: product-service/Dockerfile
+
+    container_name: product-service
+    restart: no
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      # Inside the compose network "localhost" is this container; reach Mongo by its service name
+      SPRING_MONGODB_URI: mongodb://admin:password@mongodb:27017/product-service?authSource=admin
+
+    # Waits for MongoDB to be fully ready before starting the Spring Boot app
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
   mongodb:
     image: 'mongo:latest'
     environment:
-      - 'MONGO_INITDB_DATABASE=mydatabase'
-      - 'MONGO_INITDB_ROOT_PASSWORD=secret'
-      - 'MONGO_INITDB_ROOT_USERNAME=root'
+      MONGO_INITDB_DATABASE: product-service
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_ROOT_USERNAME: admin
     ports:
-      - '27017'
+      - '27017:27017'
+    volumes:
+      - mongodb_data:/data/db
+
+    healthcheck:
+      # mongo:6+ ships only mongosh (the legacy "mongo" shell was removed)
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+  product-mongo-express:
+    image: 'mongo-express:latest'
+    container_name: product-mongo-express
+    restart: no
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://admin:password@mongodb:27017/
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: password
+      ME_CONFIG_MONGODB_ENABLE_ADMIN: 'true'
+    ports:
+      - '8081:8081'   # Access at http://localhost:8081
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+#Shared volume for MongoDB data persistence
+volumes:
+    mongodb_data:
