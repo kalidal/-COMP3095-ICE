@@ -1,5 +1,6 @@
-# docker compose -p comp3095-s2026 up -d
-# docker compose -p comp3095-s2026 up -d --build
+# Run from microservices-parent (project name comes from the parent compose.yaml):
+#   docker compose up -d
+#   docker compose up -d --build
 services:
   order-service:
     # Build from parent context (because it's a multi-module Gradle project)
@@ -23,7 +24,9 @@ services:
         condition: service_healthy
 
   postgres-order:
-    image: postgres:latest
+    # Pinned: the /var/lib/postgresql/data mount below is the layout for Postgres <= 17.
+    # 18+ moved PGDATA to /var/lib/postgresql/<major>/docker, so :latest would break this mount.
+    image: postgres:17
     container_name: postgres-order
     restart: unless-stopped
     environment:
