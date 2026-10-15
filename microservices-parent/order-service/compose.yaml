@@ -1,0 +1,63 @@
+# docker compose -p comp3095-s2026 up -d
+# docker compose -p comp3095-s2026 up -d --build
+services:
+  order-service:
+    # Build from parent context (because it's a multi-module Gradle project)
+    build:
+      context: ..                    # Go up to microservices-parent folder
+      dockerfile: order-service/Dockerfile
+
+    container_name: order-service
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-order:5432/order_service
+      SPRING_DATASOURCE_USERNAME: order_user
+      SPRING_DATASOURCE_PASSWORD: order_password
+
+    # Waits for Postgres to be fully ready before starting the Spring Boot app
+    depends_on:
+      postgres-order:
+        condition: service_healthy
+
+  postgres-order:
+    image: postgres:latest
+    container_name: postgres-order
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: order_service
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5431:5432"   # Host 5431 avoids collision with other Postgres instances
+    volumes:
+      - postgres_order_data:/var/lib/postgresql/data
+      # Runs once on first startup (empty volume). Creates the order_user application account.
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d order_service"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: order-pgadmin
+    restart: unless-stopped
+    ports:
+      - "5050:80"     # Access at http://localhost:5050
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@comp3095.ca
+      PGADMIN_DEFAULT_PASSWORD: password
+    depends_on:
+      postgres-order:
+        condition: service_healthy
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+volumes:
+  postgres_order_data:
+  pgadmin_data:
