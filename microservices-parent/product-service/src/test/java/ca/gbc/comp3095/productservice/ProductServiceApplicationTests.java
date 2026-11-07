@@ -5,38 +5,44 @@ import ca.gbc.comp3095.productservice.repository.ProductRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import org.testcontainers.mongodb.MongoDBContainer;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+// RestTestClient is the non-reactive test client for servlet (MVC) apps, so no spring-webflux
+// dependency is needed. @AutoConfigureRestTestClient binds it to the random server port for us.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureRestTestClient
 class ProductServiceApplicationTests {
+
+    // RestTestClient has no expectBodyList(); a ParameterizedTypeReference carries the generic
+    // List<ProductResponse> type past erasure so the JSON array deserializes into typed records.
+    private static final ParameterizedTypeReference<List<ProductResponse>> PRODUCT_LIST =
+            new ParameterizedTypeReference<>() {};
 
     // @ServiceConnection tells Spring Boot to automatically use this
     // Testcontainers MongoDB instance as the application's MongoDB connection.
     @ServiceConnection
     static MongoDBContainer mongoDbContainer = new MongoDBContainer("mongo:7.0");
 
-    // @LocalServerPort gives us the random port number that Spring Boot
-    // chose when it started the application for this test
-    @LocalServerPort
-    private int port;
-
     // @Autowired asks Spring to inject the ProductRepository bean
     // so this test can directly access and clear the MongoDB collection.
     @Autowired
     private ProductRepository productRepository;
 
-    // WebTestClient is used to send HTTP requests to the application
+    // RestTestClient is used to send HTTP requests to the application
     // and verify the responses during our integration tests.
-    private WebTestClient webTestClient;
+    @Autowired
+    private RestTestClient restTestClient;
 
     // Start the container once for the entire test class (static initializer runs when the class is loaded).
     static {
@@ -44,15 +50,11 @@ class ProductServiceApplicationTests {
     }
 
     // @BeforeEach runs this setup method before every test method.
-    // It resets the database and rebuilds the WebTestClient so each test starts clean.
+    // It resets the database so each test starts clean.
     @BeforeEach
     void setup() {
         // Every test starts from an empty collection; without this, results depend on test execution order.
         productRepository.deleteAll();
-
-        webTestClient = WebTestClient.bindToServer()
-                .baseUrl("http://localhost:" + port)
-                .build();
     }
 
     // --- helper: POST a product and return its generated MongoDB id ---
@@ -65,10 +67,10 @@ class ProductServiceApplicationTests {
                 }
                 """.formatted(name, description, price.toPlainString());
 
-        ProductResponse response = webTestClient.post()
+        ProductResponse response = restTestClient.post()
                 .uri("/api/product")
                 .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(body)
+                .body(body)
                 .exchange()
                 .expectStatus().isCreated()
                 .expectBody(ProductResponse.class)
@@ -89,10 +91,10 @@ class ProductServiceApplicationTests {
                 }
                 """;
 
-        webTestClient.post()
+        restTestClient.post()
                 .uri("/api/product")
                 .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(requestBody)
+                .body(requestBody)
                 .exchange()
                 .expectStatus().isCreated()
                 .expectBody(ProductResponse.class)
@@ -116,18 +118,18 @@ class ProductServiceApplicationTests {
                 """;
 
         // Seed one product into the (now guaranteed empty) collection.
-        webTestClient.post()
+        restTestClient.post()
                 .uri("/api/product")
                 .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(requestBody)
+                .body(requestBody)
                 .exchange()
                 .expectStatus().isCreated();
 
-        webTestClient.get()
+        restTestClient.get()
                 .uri("/api/product")
                 .exchange()
                 .expectStatus().isOk()
-                .expectBodyList(ProductResponse.class)
+                .expectBody(PRODUCT_LIST)
                 .value(list -> {
                     // Exactly one, because setup() cleared the collection — this is what makes get(0) safe.
                     assertThat(list).hasSize(1);
@@ -151,20 +153,20 @@ class ProductServiceApplicationTests {
                 }
                 """;
 
-        webTestClient.put()
+        restTestClient.put()
                 .uri("/api/product/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(updateBody)
+                .body(updateBody)
                 .exchange()
                 .expectStatus().isNoContent()
                 .expectHeader().valueEquals("Location", "/api/product/" + id);
 
         // Verify the update is reflected in a subsequent GET.
-        webTestClient.get()
+        restTestClient.get()
                 .uri("/api/product")
                 .exchange()
                 .expectStatus().isOk()
-                .expectBodyList(ProductResponse.class)
+                .expectBody(PRODUCT_LIST)
                 .value(list -> {
                     assertThat(list).hasSize(1);
                     ProductResponse updated = list.get(0);
@@ -180,25 +182,25 @@ class ProductServiceApplicationTests {
         String id = createProductAndReturnId("Temp Item", "Disposable", new BigDecimal("10"));
 
         // Pre-assert: product is visible before deletion.
-        webTestClient.get()
+        restTestClient.get()
                 .uri("/api/product")
                 .exchange()
                 .expectStatus().isOk()
-                .expectBodyList(ProductResponse.class)
+                .expectBody(PRODUCT_LIST)
                 .value(list -> assertThat(list).extracting(ProductResponse::id).containsExactly(id));
 
         // Act: delete.
-        webTestClient.delete()
+        restTestClient.delete()
                 .uri("/api/product/" + id)
                 .exchange()
                 .expectStatus().isNoContent();
 
         // Assert: product is no longer in the list.
-        webTestClient.get()
+        restTestClient.get()
                 .uri("/api/product")
                 .exchange()
                 .expectStatus().isOk()
-                .expectBodyList(ProductResponse.class)
+                .expectBody(PRODUCT_LIST)
                 .value(list -> assertThat(list).isEmpty());
     }
 }

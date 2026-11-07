@@ -1,17 +1,20 @@
 package ca.gbc.comp3095.orderservice;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 
-// Starts a full Spring application context on a random available port for integration testing
+// Starts a full Spring application context on a random available port for integration testing.
+// RestTestClient is the non-reactive test client for servlet (MVC) apps, so no spring-webflux
+// dependency is needed. @AutoConfigureRestTestClient binds it to the random server port for us.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureRestTestClient
 class OrderServiceApplicationTests {
 
     // Spins up a real PostgreSQL instance and wires it into Spring's datasource auto-configuration.
@@ -23,18 +26,8 @@ class OrderServiceApplicationTests {
         postgreSQLContainer.start();
     }
 
-    @LocalServerPort
-    private int port;
-
-    private WebTestClient webTestClient;
-
-    // WebTestClient is not auto-registered for servlet-based apps — build it manually with the random port
-    @BeforeEach
-    void setup() {
-        webTestClient = WebTestClient.bindToServer()
-                .baseUrl("http://localhost:" + port)
-                .build();
-    }
+    @Autowired
+    private RestTestClient restTestClient;
 
     @Test
     void placeOrderTest() {
@@ -50,10 +43,10 @@ class OrderServiceApplicationTests {
                 }
                 """;
 
-        webTestClient.post()
+        restTestClient.post()
                 .uri("/api/order")
                 .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(orderJson)
+                .body(orderJson)
                 .exchange()
                 .expectStatus().isCreated()
                 .expectBody(String.class)
