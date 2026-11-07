@@ -1,3 +1,21 @@
 spring:
   application:
     name: inventory-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/inventory_service
+
+    username: inventory_user
+    password: inventory_password
+
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+    hibernate:
+      ddl-auto: none
+
+server:
+  port: 8083

@@ -34,7 +34,7 @@ services:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: password
     ports:
-      - "5431:5432"   # Host 5431 avoids collision with other Postgres instances
+      - "5432:5432"   # Host 5431 avoids collision with other Postgres instances
     volumes:
       - postgres_order_data:/var/lib/postgresql/data
       # Runs once on first startup (empty volume). Creates the order_user application account.

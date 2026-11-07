@@ -1,9 +1,71 @@
+# Run from microservices-parent (project name comes from the parent compose.yaml):
+#   docker compose up -d
+#   docker compose up -d --build
 services:
-  postgres:
-    image: 'postgres:latest'
-    environment:
-      - 'POSTGRES_DB=mydatabase'
-      - 'POSTGRES_PASSWORD=secret'
-      - 'POSTGRES_USER=myuser'
+  inventory-service:
+    # Build from parent context (because it's a multi-module Gradle project)
+    build:
+      context: ..                    # Go up to microservices-parent folder
+      dockerfile: inventory-service/Dockerfile
+
+    container_name: inventory-service
+    restart: unless-stopped
     ports:
-      - '5432'
+      - "8083:8083"
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-inventory:5432/inventory_service
+      SPRING_DATASOURCE_USERNAME: inventory_user
+      SPRING_DATASOURCE_PASSWORD: inventory_password
+
+    # Waits for Postgres to be fully ready before starting the Spring Boot app
+    depends_on:
+      postgres-inventory:
+        condition: service_healthy
+
+  postgres-inventory:
+    # Pinned: the /var/lib/postgresql/data mount below is the layout for Postgres <= 17.
+    # 18+ moved PGDATA to /var/lib/postgresql/<major>/docker, so :latest would break this mount.
+    image: postgres:17
+    container_name: postgres-inventory
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: inventory_service
+      # Superuser, used only by the image's init (and by init.sql). Must NOT be inventory_user:
+      # init.sql creates that role, and CREATE ROLE fails if the image already made it.
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5431:5432"   # Host 5431 avoids collision with other Postgres instances
+    volumes:
+      - postgres_inventory_data:/var/lib/postgresql/data
+      # Runs once on first startup (empty volume). Creates the inventory_user application account.
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d inventory_service"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Service name must be unique across every included compose file: a second "pgadmin"
+  # collides with order-service's and Compose keeps only one of them.
+  pgadmin-inventory:
+    image: dpage/pgadmin4:latest
+    container_name: inventory-pgadmin
+    restart: unless-stopped
+    ports:
+      - "5051:80"     # Access at http://localhost:5051 (order-service's pgAdmin is on 5050)
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@comp3095.ca
+      PGADMIN_DEFAULT_PASSWORD: password
+    depends_on:
+      postgres-inventory:
+        condition: service_healthy
+    volumes:
+      # Own volume: pgAdmin keeps its config in SQLite, which two instances can't safely share.
+      - pgadmin_inventory_data:/var/lib/pgadmin
+
+volumes:
+  postgres_inventory_data:
+  pgadmin_inventory_data:
