@@ -1,7 +1,10 @@
 package ca.gbc.comp3095.orderservice.service;
 
 
+import ca.gbc.comp3095.orderservice.client.InventoryClient;
+import ca.gbc.comp3095.orderservice.dto.OrderLineItemDto;
 import ca.gbc.comp3095.orderservice.dto.OrderRequest;
+import ca.gbc.comp3095.orderservice.exception.OutOfStockException;
 import ca.gbc.comp3095.orderservice.model.Order;
 import ca.gbc.comp3095.orderservice.model.OrderLineItem;
 import ca.gbc.comp3095.orderservice.repository.OrderRepository;
@@ -22,8 +25,20 @@ public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
 
+    private final InventoryClient inventoryClient;
+
     @Override
     public void placeOrder(OrderRequest orderRequest) {
+
+        List<String> unavailable = orderRequest.items().stream()
+                .filter(item -> !inventoryClient.isInStock(item.skuCode(), item.quantity()))
+                .map(OrderLineItemDto::skuCode)
+                .toList();
+
+        if (!unavailable.isEmpty()) {
+            log.info("Order refused, not in stock: {}", unavailable);
+            throw new OutOfStockException(unavailable);
+        }
 
         Order order = Order.builder()
                 .orderNumber(UUID.randomUUID().toString())
@@ -42,6 +57,9 @@ public class OrderServiceImpl implements OrderService {
 
         order.setOrderLineItems(lineItems);
         orderRepository.save(order);
+
+        log.info("Order {} placed with {} line items",
+                order.getOrderNumber(), lineItems.size());
 
     }
 
