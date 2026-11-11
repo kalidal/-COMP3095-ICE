@@ -5,7 +5,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.List;
 
-@ResponseStatus(HttpStatus.CONFLICT)
 public class OutOfStockException extends RuntimeException {
 
     public OutOfStockException(List<String> skuCodes) {

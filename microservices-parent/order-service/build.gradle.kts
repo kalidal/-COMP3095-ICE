@@ -18,6 +18,14 @@ repositories {
     mavenCentral()
 }
 
+extra["springCloudVersion"] = "2025.1.2"
+
+dependencyManagement {
+    imports {
+        mavenBom("org.springframework.cloud:spring-cloud-dependencies:${extra["springCloudVersion"]}")
+    }
+}
+
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
@@ -46,7 +54,7 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testAnnotationProcessor("org.projectlombok:lombok")
 
-    implementation("org.springframework.cloud:spring-cloud-starter-openfeign:4.3.3")
+    implementation("org.springframework.cloud:spring-cloud-starter-openfeign")
     testImplementation("org.wiremock.integrations:wiremock-spring-boot:4.4.3")
 }
 

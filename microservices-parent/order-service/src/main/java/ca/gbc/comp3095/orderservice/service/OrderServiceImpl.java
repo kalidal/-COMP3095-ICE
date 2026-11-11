@@ -56,10 +56,10 @@ public class OrderServiceImpl implements OrderService {
                 .toList();
 
         order.setOrderLineItems(lineItems);
-        orderRepository.save(order);
+        Order savedOrder = orderRepository.save(order);
 
         log.info("Order {} placed with {} line items",
-                order.getOrderNumber(), lineItems.size());
+                savedOrder.getOrderNumber(), lineItems.size());
 
     }
 
