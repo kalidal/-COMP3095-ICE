@@ -119,10 +119,13 @@ class OrderServiceApplicationTests {
                 line("SKU123", "5000.00", 10),
                 line("SKU456", "500.00", 5),
                 line("DISCONTINUED_ITEM", "50.00", 3))
-                .expectStatus().isEqualTo(HttpStatus.CONFLICT);
-                //.expectBody()
-                //.jsonPath("$.message")
-                //    .isEqualTo("Not in stock: out_of_stock_item, DISCONTINUED_ITEM");
+                .expectStatus().isEqualTo(HttpStatus.CONFLICT)
+                .expectBody()
+                // ProblemDetail (RFC 9457) exposes the reason in "detail", not "message"
+                .jsonPath("$.detail")
+                    .isEqualTo("Not in stock: DISCONTINUED_ITEM")
+                .jsonPath("$.title")
+                    .isEqualTo("Items out of stock");
 
         //Failed order requests, generate no calls to the database. Nothing saved.
         assertThat(orderRepository.count()).isZero();
