@@ -2,11 +2,30 @@ spring:
   application:
     name: order-service
 
+  docker:
+    compose:
+      enabled: false
+
+  web:
+    error:
+      include-message: always
+      include-stacktrace: never
+
+  cloud:
+    openfeign:
+      client:
+        config:
+          inventory:
+            connect-timeout: 2000
+            read-timeout: 3000
+            logger-level: basic
+
   datasource:
     url: jdbc:postgresql://localhost:5432/order_service
 
     username: order_user
     password: order_password
+    driver-class-name: org.postgresql.Driver
 
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
@@ -20,5 +39,9 @@ spring:
 server:
     port: 8082
 
+logging:
+  level:
+    ca.gbc.comp3095.orderservice.client: debug
+
 inventory:
-  url: http://inventory-service:8083
+  url: http://localhost:8083
