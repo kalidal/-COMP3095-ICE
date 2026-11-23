@@ -46,6 +46,13 @@ public class ProductController {
 
     }
 
+    @GetMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
+    public ProductResponse getProductById(@PathVariable("id") String id){
+       return productService.getProductById(id);
+    }
+
+
     @DeleteMapping("/{productId}")
     public ResponseEntity<?> deleteProduct(@PathVariable String productId){
         productService.deleteProduct(productId);
