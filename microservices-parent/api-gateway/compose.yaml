@@ -1,1 +1,17 @@
-services: { }
+services:
+  api-gateway:
+
+    build:
+      context: ..
+      dockerfile: api-gateway/Dockerfile
+
+    container_name: api-gateway
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SERVICES_PRODUCT_URL: http://product-service:8080
+      SERVICES_ORDER_URL: http://order-service:8082
+

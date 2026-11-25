@@ -1,0 +1,3 @@
+services:
+  product-url: http://product-service
+  order-url: http://order-service
