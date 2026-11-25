@@ -40,7 +40,7 @@ public class RedisConfig {
                 .constructCollectionType(List.class, ProductResponse.class);
         RedisCacheConfiguration productListCache = defaults
                 .entryTtl(Duration.ofMinutes(2))
-                .serializeKeysWith(RedisSerializationContext.SerializationPair.fromSerializer(
+                .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer(
                         new JacksonJsonRedisSerializer<>(listOfProducts)
                 ));
 

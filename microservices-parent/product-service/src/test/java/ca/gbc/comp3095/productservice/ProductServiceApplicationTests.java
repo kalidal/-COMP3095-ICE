@@ -75,7 +75,7 @@ class ProductServiceApplicationTests {
 
 
         restTestClient = RestTestClient.bindToServer()
-                .baseUrl("http://localhost" + port)
+                .baseUrl("http://localhost:" + port)
                 .build();
     }
 

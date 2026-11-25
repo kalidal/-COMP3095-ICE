@@ -62,7 +62,8 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    @Cacheable(cacheNames = PRODUCT_CACHE, key="#result.id()")
+    // Key must come from the argument: @Cacheable computes it BEFORE the method runs, so #result is unavailable.
+    @Cacheable(cacheNames = PRODUCT_CACHE, key = "#productId")
     public ProductResponse getProductById(String productId) {
         log.info("Getting product by id {}", productId);
         return productRepository.findById(productId)
