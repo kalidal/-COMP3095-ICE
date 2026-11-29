@@ -17,6 +17,7 @@ include:
   - product-service/compose.yaml
   - order-service/compose.yaml
   - inventory-service/compose.yaml
+  - api-gateway/compose.yaml
 # Named volumes (e.g. mongodb_data) are declared in each included file and merged in here
 
 
