@@ -23,6 +23,15 @@ services:
       postgres-inventory:
         condition: service_healthy
 
+    # order-service waits on this (condition: service_healthy), so it must exist.
+    # Actuator's /health reports UP only once the app context and DB connection are ready.
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8083/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s   # Spring Boot needs a few seconds to start; failures in this window don't count
+
   postgres-inventory:
     # Pinned: the /var/lib/postgresql/data mount below is the layout for Postgres <= 17.
     # 18+ moved PGDATA to /var/lib/postgresql/<major>/docker, so :latest would break this mount.

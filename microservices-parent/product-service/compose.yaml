@@ -67,7 +67,7 @@ services:
     command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
 
     healthcheck:
-      test: [ "CMD-SHELL", "redis-cli -a password --noauth-warning ping | grep -q PONG" ]
+      test: [ "CMD-SHELL", "redis-cli -a password --no-auth-warning ping | grep -q PONG" ]
       interval: 10s
       timeout: 10s
       retries: 5
