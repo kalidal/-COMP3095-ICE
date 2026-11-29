@@ -18,6 +18,7 @@ COPY ./gradle ./gradle
 COPY ./inventory-service/build.gradle.kts   ./inventory-service/build.gradle.kts
 COPY ./order-service/build.gradle.kts   ./order-service/build.gradle.kts
 COPY ./product-service/build.gradle.kts ./product-service/build.gradle.kts
+COPY ./api-gateway/build.gradle.kts   ./api-gateway/build.gradle.kts
 
 # === Copy source only for the module being built ===
 COPY ./inventory-service/src ./inventory-service/src
