@@ -15,6 +15,10 @@ services:
       SERVICES_PRODUCT_URL: http://product-service:8080
       SERVICES_ORDER_URL: http://order-service:8082
 
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
   keycloak:
     image: quay.io/keycloak/keycloak:26.2.5
     container_name: keycloak
