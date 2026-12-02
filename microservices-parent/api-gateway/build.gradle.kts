@@ -32,6 +32,10 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
     testAnnotationProcessor("org.projectlombok:lombok")
+
+    implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
+    implementation("org.springframework.boot:spring-boot-starter-security")
+    compileOnly("jakarta.servlet:jakarta.servlet-api:6.1.0")
 }
 
 dependencyManagement {

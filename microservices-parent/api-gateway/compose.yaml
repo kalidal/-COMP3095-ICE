@@ -15,3 +15,50 @@ services:
       SERVICES_PRODUCT_URL: http://product-service:8080
       SERVICES_ORDER_URL: http://order-service:8082
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2.5
+    container_name: keycloak
+    command: start-dev
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres-keycloak:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak_password
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HTTP_PORT: 8180
+      KC_HOSTNAME: http://keycloak:8180
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+    ports:
+      - "8180:8180"   # Same port inside and outside Docker — keycloak:8180 works everywhere
+    depends_on:
+      postgres-keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -sf http://localhost:8180/realms/master || exit 1" ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  postgres-keycloak:
+      image: postgres:latest
+      container_name: postgres-keycloak
+      restart: unless-stopped
+      environment:
+        POSTGRES_DB: keycloak
+        POSTGRES_USER: keycloak
+        POSTGRES_PASSWORD: keycloak_password
+      ports:
+        - "5434:5432"   # Host 5434 avoids collision with order (5431) and inventory (5433)
+      volumes:
+        - postgres_keycloak_data:/var/lib/postgresql/data
+      healthcheck:
+        test: [ "CMD-SHELL", "pg_isready -U keycloak -d keycloak" ]
+        interval: 10s
+        timeout: 5s
+        retries: 5
+
+volumes:
+    postgres_keycloak_data:
