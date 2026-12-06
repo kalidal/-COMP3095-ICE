@@ -6,7 +6,9 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          jwk-set-uri: http://localhost:8180/realms/spring-microservices-security-realm
+          # Must be the keycloak host even when running locally: KC_HOSTNAME makes Keycloak issue every token
+          # with iss=http://keycloak:8180/..., and Spring requires an exact match. Needs "127.0.0.1 keycloak" in hosts.
+          issuer-uri: http://keycloak:8180/realms/spring-microservices-security-realm
 
 server:
   port: 9000
@@ -14,3 +16,4 @@ server:
 services:
   product-url: http://localhost:8080
   order-url: http://localhost:8082
+

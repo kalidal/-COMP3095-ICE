@@ -3,7 +3,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          jwk-set-uri: http://keycloak:8180/realms/spring-microservices-security-realm
+          issuer-uri: http://keycloak:8180/realms/spring-microservices-security-realm
 
 services:
   product-url: http://product-service:8080
