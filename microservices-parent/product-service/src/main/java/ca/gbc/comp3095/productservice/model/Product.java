@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Document(value = "Document")
+@Document(value = "Product")
 public class Product {
 
     @Id

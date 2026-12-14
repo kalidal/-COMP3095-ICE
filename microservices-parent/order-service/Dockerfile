@@ -1,0 +1,41 @@
+# =============================================
+# Dockerfile for Spring Boot Order Service (Multi-Module Gradle)
+# =============================================
+
+# Stage 1: Build stage
+FROM eclipse-temurin:21-jdk AS build
+
+# Set working directory
+WORKDIR /app
+
+# === Copy root-level Gradle files (build context = microservices-parent/) ===
+COPY ./build.gradle.kts ./settings.gradle.kts ./
+COPY ./gradlew ./gradlew.bat ./
+COPY ./gradle ./gradle
+
+# === Copy build descriptors for ALL modules (Gradle configures every module in
+#     settings.gradle.kts at startup, even when only one module is being built) ===
+COPY ./order-service/build.gradle.kts   ./order-service/build.gradle.kts
+COPY ./product-service/build.gradle.kts ./product-service/build.gradle.kts
+COPY ./inventory-service/build.gradle.kts ./inventory-service/build.gradle.kts
+
+# === Copy source only for the module being built ===
+COPY ./order-service/src ./order-service/src
+
+# Give execute permission to Gradle wrapper
+RUN chmod +x ./gradlew
+
+# Build only the order-service module
+RUN ./gradlew :order-service:clean :order-service:bootJar --no-daemon
+
+# Stage 2: Runtime stage
+FROM eclipse-temurin:21-jre
+
+WORKDIR /app
+
+# Copy the built JAR
+COPY --from=build /app/order-service/build/libs/*.jar app.jar
+
+EXPOSE 8082
+
+ENTRYPOINT ["java", "-jar", "app.jar"]

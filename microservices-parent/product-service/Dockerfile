@@ -15,6 +15,8 @@ COPY ./gradle ./gradle
 
 #Copy product-service module files
 COPY ./product-service/build.gradle.kts ./product-service/build.gradle.kts
+COPY ./order-service/build.gradle.kts ./order-service/build.gradle.kts
+COPY ./inventory-service/build.gradle.kts ./inventory-service/build.gradle.kts
 COPY ./product-service/src ./product-service/src
 
 #Give execute permission to Gradle wrapper
