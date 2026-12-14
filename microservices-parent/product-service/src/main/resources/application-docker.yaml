@@ -1,0 +1,7 @@
+spring:
+  mongodb:
+    uri: mongodb://admin:password@mongodb:27017/product-service?authSource=admin
+
+  data:
+    redis:
+      host: redis

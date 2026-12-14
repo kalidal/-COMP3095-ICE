@@ -7,14 +7,18 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.cache.CacheManager;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.mongodb.MongoDBContainer;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -34,6 +38,13 @@ class ProductServiceApplicationTests {
     @ServiceConnection
     static MongoDBContainer mongoDbContainer = new MongoDBContainer("mongo:7.0");
 
+    @ServiceConnection(name = "redis")
+    static GenericContainer<?> redisContainer =
+            new GenericContainer<>("redis:8.2").withExposedPorts(6379);
+
+    @LocalServerPort
+    private int port;
+
     // @Autowired asks Spring to inject the ProductRepository bean
     // so this test can directly access and clear the MongoDB collection.
     @Autowired
@@ -44,9 +55,13 @@ class ProductServiceApplicationTests {
     @Autowired
     private RestTestClient restTestClient;
 
+    @Autowired
+    private CacheManager cacheManager;
+
     // Start the container once for the entire test class (static initializer runs when the class is loaded).
     static {
         mongoDbContainer.start();
+        redisContainer.start();
     }
 
     // @BeforeEach runs this setup method before every test method.
@@ -55,6 +70,13 @@ class ProductServiceApplicationTests {
     void setup() {
         // Every test starts from an empty collection; without this, results depend on test execution order.
         productRepository.deleteAll();
+        cacheManager.getCacheNames()
+                .forEach(name -> Objects.requireNonNull(cacheManager.getCache(name)).invalidate());
+
+
+        restTestClient = RestTestClient.bindToServer()
+                .baseUrl("http://localhost:" + port)
+                .build();
     }
 
     // --- helper: POST a product and return its generated MongoDB id ---

@@ -13,7 +13,7 @@ services:
     ports:
       - "8082:8082"
     environment:
-      SPRING_PROFILES_ACTIVE: local
+      SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-order:5432/order_service
       SPRING_DATASOURCE_USERNAME: order_user
       SPRING_DATASOURCE_PASSWORD: order_password
@@ -21,6 +21,8 @@ services:
     # Waits for Postgres to be fully ready before starting the Spring Boot app
     depends_on:
       postgres-order:
+        condition: service_healthy
+      inventory-service:
         condition: service_healthy
 
   postgres-order:

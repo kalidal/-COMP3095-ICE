@@ -9,6 +9,7 @@ public interface ProductService {
 
     ProductResponse createProduct(ProductRequest productRequest);
     List<ProductResponse> getAllProducts();
+    ProductResponse getProductById(String productId);
     String updateProduct(String productId, ProductRequest productRequest);
     void deleteProduct(String productId);
 

@@ -3,8 +3,26 @@ spring:
   application:
     name: product-service
 
+  docker:
+    compose:
+      enabled: false
+
   mongodb:
     uri: mongodb://admin:password@localhost:27017/product-service?authSource=admin
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: password
+      connect-timeout: 1s
+      timeout: 1s
+
+  web:
+    error:
+      include-message: always
+      include-stacktrace: never
+
 
 server:
   port: 8080
