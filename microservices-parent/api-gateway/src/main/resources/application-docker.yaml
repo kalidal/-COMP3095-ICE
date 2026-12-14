@@ -1,3 +1,10 @@
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak:8180/realms/spring-microservices-security-realm
+
 services:
   product-url: http://product-service:8080
   order-url: http://order-service:8082
